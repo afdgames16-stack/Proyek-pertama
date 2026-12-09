@@ -1,0 +1,40 @@
+//@version=6
+indicator("Auto Support & Resistance", shorttitle="Auto S&R", overlay=true, max_lines_count=500, max_labels_count=500)
+
+// ================= INPUT (pengaturan) =================
+lenLeft   = input.int(10, "Pivot Kiri (bars)",  minval=1, group="Deteksi Swing", tooltip="Jumlah candle di sisi kiri untuk memvalidasi puncak/lembah")
+lenRight  = input.int(10, "Pivot Kanan (bars)", minval=1, group="Deteksi Swing", tooltip="Jumlah candle di sisi kanan. Makin besar = level makin kuat tapi makin lambat muncul")
+maxLevels = input.int(4, "Jumlah level tiap sisi", minval=1, maxval=10, group="Tampilan")
+resCol    = input.color(color.red,   "Warna Resistance", group="Tampilan")
+supCol    = input.color(color.green, "Warna Support",    group="Tampilan")
+showLabel = input.bool(true, "Tampilkan harga di label", group="Tampilan")
+
+// ================= DETEKSI PIVOT =================
+ph = ta.pivothigh(high, lenLeft, lenRight)
+pl = ta.pivotlow(low,  lenLeft, lenRight)
+
+// ================= PENYIMPAN GARIS & LABEL =================
+var array<line>  resLines  = array.new_line()
+var array<label> resLabels = array.new_label()
+var array<line>  supLines  = array.new_line()
+var array<label> supLabels = array.new_label()
+
+// fungsi menambah 1 level + membuang level terlama bila kebanyakan
+addLevel(float price, color col, array<line> arrLines, array<label> arrLabels) =>
+    pivotBar = bar_index - lenRight
+    ln = line.new(pivotBar, price, bar_index, price, color=col, width=2, extend=extend.right)
+    array.push(arrLines, ln)
+    if showLabel
+        lb = label.new(pivotBar, price, str.tostring(price, format.mintick), style=label.style_label_right, textcolor=col, color=color.new(col, 85), size=size.small)
+        array.push(arrLabels, lb)
+    if array.size(arrLines) > maxLevels
+        line.delete(array.shift(arrLines))
+        if array.size(arrLabels) > 0
+            label.delete(array.shift(arrLabels))
+
+// ================= EKSEKUSI =================
+if not na(ph)
+    addLevel(high[lenRight], resCol, resLines, resLabels)
+
+if not na(pl)
+    addLevel(low[lenRight], supCol, supLines, supLabels)
