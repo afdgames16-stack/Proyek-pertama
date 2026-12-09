@@ -1,0 +1,42 @@
+//@version=6
+// EMA + RSI Signal
+// BUY : EMA cepat memotong ke atas EMA lambat, dan RSI di atas level tengah (momentum naik)
+//       tapi belum overbought.
+// SELL: EMA cepat memotong ke bawah EMA lambat, dan RSI di bawah level tengah (momentum turun)
+//       tapi belum oversold.
+indicator("EMA + RSI Signal", shorttitle = "EMA+RSI", overlay = true)
+
+// ── Input ─────────────────────────────────────────────
+grpEma = "EMA"
+fastLen = input.int(9,  "EMA cepat",  minval = 1, group = grpEma)
+slowLen = input.int(21, "EMA lambat", minval = 1, group = grpEma)
+
+grpRsi = "RSI"
+rsiLen  = input.int(14, "Panjang RSI", minval = 1, group = grpRsi)
+rsiMid  = input.int(50, "Level tengah", minval = 1, maxval = 99, group = grpRsi)
+rsiOb   = input.int(70, "Overbought",   minval = 1, maxval = 99, group = grpRsi)
+rsiOs   = input.int(30, "Oversold",     minval = 1, maxval = 99, group = grpRsi)
+
+// ── Perhitungan ───────────────────────────────────────
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+rsi     = ta.rsi(close, rsiLen)
+
+crossUp   = ta.crossover(emaFast, emaSlow)
+crossDown = ta.crossunder(emaFast, emaSlow)
+
+buySignal  = crossUp   and rsi > rsiMid and rsi < rsiOb
+sellSignal = crossDown and rsi < rsiMid and rsi > rsiOs
+
+// ── Tampilan ──────────────────────────────────────────
+trendUp = emaFast > emaSlow
+pFast = plot(emaFast, "EMA cepat",  color = color.new(color.teal, 0),   linewidth = 2)
+pSlow = plot(emaSlow, "EMA lambat", color = color.new(color.orange, 0), linewidth = 2)
+fill(pFast, pSlow, color = trendUp ? color.new(color.teal, 85) : color.new(color.orange, 85), title = "Area tren")
+
+plotshape(buySignal,  "BUY",  shape.labelup,   location.belowbar, color.new(color.green, 0), text = "BUY",  textcolor = color.white, size = size.small)
+plotshape(sellSignal, "SELL", shape.labeldown, location.abovebar, color.new(color.red, 0),   text = "SELL", textcolor = color.white, size = size.small)
+
+// ── Alert ─────────────────────────────────────────────
+alertcondition(buySignal,  "EMA+RSI BUY",  "EMA+RSI: sinyal BUY di {{ticker}} ({{interval}}), harga {{close}}")
+alertcondition(sellSignal, "EMA+RSI SELL", "EMA+RSI: sinyal SELL di {{ticker}} ({{interval}}), harga {{close}}")
